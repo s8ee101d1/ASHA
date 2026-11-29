@@ -1,0 +1,17 @@
+services:
+  asha-voice-app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DB_PATH=/app/data/asha_records.db
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_PROVIDER=${LLM_PROVIDER:-anthropic}
+      - DEMO_MODE=${DEMO_MODE:-true}
+      - ALLOWED_EMAIL_DOMAINS=${ALLOWED_EMAIL_DOMAINS:-gov.in,nic.in}
+    volumes:
+      - asha_data:/app/data
+    restart: unless-stopped
+volumes:
+  asha_data:

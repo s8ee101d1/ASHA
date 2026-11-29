@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#044a1c"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>ASHA Voice Record</title>
+<style>
+:root{--ink:#1d2b26;--mut:#5d6f68;--bg:#eef4f0;--line:#d5e2db;--g:#1f7a5a;--gd:#145a42;--red:#b3261e;--redbg:#fdecea;--amb:#fff4d6;--gold:#d9b84a}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 "Noto Sans Telugu","Noto Sans Devanagari",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.v{max-width:640px;margin:0 auto;padding:16px 16px 92px}h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 8px}
+.top{background:var(--gd);color:#fff;padding:18px 16px 56px;margin:-16px -16px 0;border-radius:0 0 24px 24px}.top small{opacity:.85}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.pull{margin-top:-40px}
+label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:2px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+button{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid var(--g);background:#fff;color:var(--gd);cursor:pointer}
+button.p{background:var(--g);color:#fff}button.big{width:100%;padding:18px;font-size:1.15rem}button.r{background:var(--red);border-color:var(--red);color:#fff}button.d{border-color:var(--red);color:var(--red)}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 120px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats b{display:block;font-size:1.6rem;line-height:1.1}.stats span{font-size:.78rem;color:var(--mut)}
+.pill{font-size:.8rem;padding:2px 10px;border-radius:99px;background:#e3efe9}.pill.warn{background:var(--amb)}
+.banner{padding:10px 12px;border-radius:10px;margin:8px 0;font-weight:600}.banner.refer{background:var(--redbg);color:var(--red)}.banner.normal{background:#e3f4ea;color:var(--gd)}
+.fu{background:var(--amb);padding:10px;border-radius:10px;margin:8px 0}.msg{color:var(--mut);font-size:.9rem;min-height:1.3em}.miss{border-color:#e0a100!important;background:#fffaf0}
+.flow{background:#e8f1fb;color:#143a66;padding:8px 12px;border-radius:10px;margin:8px 0;min-height:2.4em}
+.rec{border-top:1px solid var(--line);padding:8px 0}.rec:first-child{border:0}.r2{color:var(--red);font-weight:700}[hidden]{display:none!important}
+.rec button{padding:2px 10px;font-size:.8rem;margin-left:6px}
+.orb{width:132px;height:132px;border-radius:50%;background:var(--red);margin:18px auto;display:grid;place-items:center;color:#fff;font-size:2.4rem;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(179,38,30,.45)}100%{box-shadow:0 0 0 34px rgba(179,38,30,0)}}@media(prefers-reduced-motion:reduce){.orb,#splash small{animation:none}}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;gap:8px;padding:8px}nav button{flex:1;max-width:180px;border:0}nav button.on{background:#e3efe9;font-weight:700}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 16px;border-radius:99px;z-index:20}
+#splash{position:fixed;inset:0;background:#044a1c;color:#fff;z-index:50;display:grid;place-items:center;text-align:center;cursor:pointer}
+#splash::before{content:"";position:absolute;inset:24px;border:1px solid rgba(217,184,74,.55)}
+#splash h1{font-size:2rem;margin:18px 0 4px}#splash .te{color:#f3e3a0;font-size:1.1rem}#splash small{display:block;margin-top:40px;opacity:.8;animation:blink 1.6s infinite}@keyframes blink{50%{opacity:.25}}
+.back{background:none;border:0;color:inherit;font-size:1.6rem;line-height:1;padding:0 10px 0 0;cursor:pointer}.bar{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-weight:700}.bar .back{color:var(--gd)}.top .back{float:left}
+</style>
+</head>
+<body>
+<div id="splash" tabindex="0" role="button" aria-label="Continue">
+  <div><svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="70" fill="#0b6b2d" stroke="#d9b84a" stroke-width="5"/><circle cx="75" cy="75" r="58" fill="none" stroke="#d9b84a" stroke-width="1.5"/><rect x="62" y="34" width="26" height="48" rx="13" fill="#fff"/><path d="M48 70a27 27 0 0 0 54 0M75 97v18M60 115h30" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M75 52v14M68 59h14" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/></svg>
+  <h1>ASHA Voice Record</h1><div class="te">ఆశా వాయిస్ రికార్డ్</div><p>Voice-first health records for ASHA and ANM workers</p><small>Press Enter or tap to continue</small></div>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<main class="v" id="v_login" hidden>
+  <div class="top"><h1>ASHA Voice Record</h1><small>For ASHA and ANM workers. Log in with your government email.</small></div>
+  <form class="card pull" id="lgf" autocomplete="off" novalidate><h2 id="lg_hi"></h2>
+    <div id="lg_pick"><label for="lg_acc">Account on this phone</label><select id="lg_acc"></select><p></p></div>
+    <div id="lg_st1"><label for="lg_email">Government email</label><input id="lg_email" type="email" autocomplete="email" placeholder="name@dept.gov.in"><p></p></div>
+    <div id="lg_new"><label for="lg_name">Your name</label><input id="lg_name"><p></p><label for="lg_area">Village / PHC</label><input id="lg_area"><p></p></div>
+    <div id="lg_st2"><p class="msg" id="lg_sum"></p><label for="lg_pin">4-digit PIN</label><input id="lg_pin" type="password" inputmode="numeric" maxlength="4"><p></p>
+      <div id="lg_conf"><label for="lg_pin2">Confirm PIN</label><input id="lg_pin2" type="password" inputmode="numeric" maxlength="4"><p></p></div></div>
+    <p class="msg" id="lg_msg" role="alert"></p><button class="p big" type="submit" id="lg_go">Next</button><p></p>
+    <div class="row"><button type="button" id="lg_back">← Back</button><button type="button" id="lg_other">Log in with another email</button><button type="button" id="lg_create">Create new account</button><button type="button" id="lg_demo" hidden>Try demo (no email)</button></div>
+    <p></p><div class="row"><button type="button" class="d" id="lg_rm">Remove this account from this phone</button><button type="button" class="d" id="lg_reset">Reset this phone</button></div></form>
+</main>
+
+<main class="v" id="v_home" hidden>
+  <div class="top"><button class="back" id="hm_back" type="button" aria-label="Log out and go to login">←</button><small id="hm_area"></small><h1 id="hm_name"></h1><span class="pill" id="net">online</span></div>
+  <div class="card pull stats"><div><b id="s1">0</b><span>visits today</span></div><div><b id="s2">0</b><span>to refer</span></div><div><b id="s3">0</b><span>not synced</span></div></div>
+  <div class="card"><label for="lang">Conversation language</label><select id="lang"><option value="te">తెలుగు</option><option value="tg">Tenglish (Telugu + English)</option><option value="hi">हिन्दी</option><option value="hg">Hinglish (Hindi + English)</option><option value="en">English</option></select><p></p>
+    <button class="p big" id="start">🎤 Start visit recording</button><p></p><button id="offv" type="button">⬇ Get offline voice for this language</button><p class="msg" id="offmsg"></p><p class="msg">Keep the phone between you and the patient. Just talk normally. After 7 seconds of silence the app asks if you are done.</p></div>
+  <div class="card"><h2>Needs referral</h2><div id="l_ref"></div></div>
+  <div class="card"><h2>Recent visits</h2><div id="l_rec"></div></div>
+</main>
+
+<main class="v" id="v_record" hidden><div class="bar"><button class="back" data-back type="button" aria-label="Back">←</button>Recording</div>
+  <div class="card" style="text-align:center"><div class="orb" aria-hidden="true">🎤</div><h2 id="tm">00:00</h2><p class="msg" id="msg" role="status">Listening to the conversation...</p>
+    <button class="r big" id="stop">Done, make record</button></div>
+  <div class="card"><label for="lang2">Language (switch it if words come out wrong)</label><select id="lang2"></select><p></p><label for="tx">Conversation (live text, you can fix mistakes)</label><textarea id="tx" placeholder="Voice not working? Type or paste the conversation here."></textarea><p></p><div class="row"><button id="mk">Make record</button><button id="cancel">Cancel</button></div></div>
+</main>
+
+<main class="v" id="v_review" hidden><div class="bar"><button class="back" data-back type="button" aria-label="Back">←</button>Check the record</div>
+  <div class="card"><h2>Check the record</h2><div class="flow" id="flow" role="status"></div><div class="msg" id="mode"></div><div id="bn" class="banner"></div>
+    <div class="fu" id="fu" hidden><span id="fq"></span></div>
+    <div class="grid">
+      <div><label for="f_patient_name">Name</label><input id="f_patient_name"></div>
+      <div><label for="f_category">Type</label><select id="f_category"><option value="pregnancy">Pregnant woman</option><option value="child">Child</option><option value="other">Other</option></select></div>
+      <div><label for="f_age">Age (years)</label><input id="f_age" type="number" min="0" max="120"></div>
+      <div><label for="f_age_months">Age (months, child)</label><input id="f_age_months" type="number" min="0" max="60"></div>
+      <div><label for="f_pregnancy_month">Pregnancy month</label><input id="f_pregnancy_month" type="number" min="1" max="10"></div>
+      <div><label for="f_weight_kg">Weight (kg)</label><input id="f_weight_kg" type="number" step="0.1" min="1" max="200"></div>
+      <div><label for="f_bp_systolic">BP top</label><input id="f_bp_systolic" type="number" min="60" max="260"></div>
+      <div><label for="f_bp_diastolic">BP bottom</label><input id="f_bp_diastolic" type="number" min="30" max="160"></div></div>
+    <p><label for="f_symptoms">Symptoms (comma separated)</label><input id="f_symptoms"></p>
+    <p><label for="f_medicines_given">Medicines given</label><input id="f_medicines_given"></p>
+    <p><label for="f_notes">Notes / next visit</label><input id="f_notes"></p>
+    <div class="row"><button id="say">🔊 Read back</button><button id="redo">Back to conversation</button><button id="save" class="p">Save and sync</button></div></div>
+</main>
+
+<main class="v" id="v_records" hidden>
+  <div class="top"><button class="back" data-back type="button" aria-label="Back">←</button><h1>All visits</h1><small id="cnt"></small></div>
+  <div class="card pull"><div class="row"><button id="sync">Sync now</button></div><p class="msg" id="smsg"></p><div id="l_all"></div></div>
+</main>
+
+<main class="v" id="v_acct" hidden>
+  <div class="top"><button class="back" data-back type="button" aria-label="Back">←</button><h1>Account</h1><small id="ac_wid"></small></div>
+  <div class="card pull"><label for="ac_cur">Current PIN (needed to change PIN, add or delete an account)</label><input id="ac_cur" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><p></p><label for="ac_name">Name</label><input id="ac_name"><p></p><label for="ac_area">Village / PHC</label><input id="ac_area"><p></p><label for="ac_pin">New PIN (leave empty to keep)</label><input id="ac_pin" type="password" inputmode="numeric" maxlength="4"><p></p><button class="p" id="ac_save">Save profile</button></div>
+  <div class="card"><div class="row"><button id="ac_switch">Switch account</button><button id="ac_add">Add another ASHA worker</button><button id="ac_out">Log out</button></div><p></p><button class="d" id="ac_del">Delete this account</button></div>
+</main>
+
+<nav id="nav" hidden><button id="n_home" class="on">Home</button><button id="n_rec">Visits</button><button id="n_acct">Account</button></nav>
+<script src="parser.js"></script>
+<script>
+const $ = id => document.getElementById(id), P = AshaParser, KEY = 'asha_visits_v2', UK = 'asha_users';
+const F = ['patient_name', 'category', 'age', 'age_months', 'pregnancy_month', 'weight_kg', 'bp_systolic', 'bp_diastolic'];
+const V = ['login', 'home', 'record', 'review', 'records', 'acct'];
+let users = JSON.parse(localStorage.getItem(UK) || '[]'), user = null, store = JSON.parse(localStorage.getItem(KEY) || '[]'), cur = null, rec = null, watch = null, tick = null, t0 = 0, last = 0, mode = 'idle', run = 0, editing = false, addNew = false;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
+const sys = t => { $('msg').textContent = t; $('flow').textContent = t; };
+const toast = t => { $('toast').textContent = t; $('toast').hidden = false; setTimeout(() => ($('toast').hidden = true), 2600); };
+const hash = async (p, salt = '') => { try { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveBits']); const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode('asha' + salt), iterations: 150000, hash: 'SHA-256' }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { return 'p' + salt + p; } };
+const legacyHash = async p => { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('asha' + p)))].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { return 'p' + p; } };
+const rnd = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, '0')).join('');
+const weak = p => /^(\d)\1{3}$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p) || ['1212', '2580', '1122', '2000'].includes(p);
+const lockKey = u => 'asha_lock_' + u.wid;
+// verifies a PIN; 5 wrong tries lock the account for 30 s, doubling each time
+async function tryPin(u, pin) {
+  const lk = JSON.parse(localStorage.getItem(lockKey(u)) || '{}');
+  if (lk.until > Date.now()) return { ok: false, msg: 'Too many wrong PINs. Try again in ' + Math.ceil((lk.until - Date.now()) / 1000) + ' seconds.' };
+  let ok = false;
+  if (u.salt) ok = (await hash(pin, u.salt)) === u.pin; else if ((await legacyHash(pin)) === u.pin) { ok = true; u.salt = rnd(); u.pin = await hash(pin, u.salt); saveUsers(); }
+  if (ok) { localStorage.removeItem(lockKey(u)); return { ok: true }; }
+  const n = (lk.n || 0) + 1; localStorage.setItem(lockKey(u), JSON.stringify({ n, until: n >= 5 ? Date.now() + 30000 * 2 ** Math.min(n - 5, 5) : 0 }));
+  return { ok: false, msg: n >= 5 ? 'Too many wrong PINs. Locked for a while.' : 'Wrong PIN. ' + (5 - n) + ' tries left.' };
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const mine = () => store.filter(r => r.worker_id === user.wid);
+const rl = () => ({ te: 'te-IN', tg: 'en-IN', hi: 'hi-IN', hg: 'en-IN', en: 'en-IN' }[$('lang').value]); // Tenglish and Hinglish use the English engine
+const L2 = () => ({ te: 'te', tg: 'te', hi: 'hi', hg: 'hi', en: 'en' }[$('lang').value]);
+const persist = () => { localStorage.setItem(KEY, JSON.stringify(store)); drawAll(); };
+const saveUsers = () => localStorage.setItem(UK, JSON.stringify(users));
+function go(v) { V.forEach(x => ($('v_' + x).hidden = x !== v)); $('nav').hidden = !['home', 'records', 'acct'].includes(v); [['home', 'n_home'], ['records', 'n_rec'], ['acct', 'n_acct']].forEach(([a, b]) => ($(b).className = v === a ? 'on' : '')); drawAll(); scrollTo(0, 0); }
+
+// ---- splash: any key or tap continues; also auto-continues ----
+function leaveSplash() { if ($('splash').hidden) return; $('splash').hidden = true; initLogin(); }
+$('splash').onclick = leaveSplash; addEventListener('keydown', e => { if (!$('splash').hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); leaveSplash(); } }); setTimeout(leaveSplash, 3000);
+
+// ---- accounts (kept on this device) ----
+let lmode = 'pick', cfg = { domains: ['gov.in', 'nic.in'], demo: true };
+try { cfg = JSON.parse(localStorage.getItem('asha_cfg')) || cfg; } catch { /* default */ }
+fetch('/api/config').then(r => r.json()).then(c => { cfg = c; localStorage.setItem('asha_cfg', JSON.stringify(c)); $('lg_demo').hidden = !c.demo; }).catch(() => {});
+const okEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && cfg.domains.some(d => { const x = e.split('@')[1]; return x === d || x.endsWith('.' + d); });
+async function api(path, data) { try { const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data), signal: AbortSignal.timeout(10000) }); return { ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) }; } catch { return { ok: false, status: 0, json: { error: 'No internet. Connect once to do this.' } }; } }
+async function addLocal(a, pin) { const salt = rnd(), u = { email: a.email, name: a.name, area: a.area || '', wid: a.wid, salt, pin: await hash(pin, salt) }; users = users.filter(x => x.wid !== u.wid && x.email !== u.email); users.push(u); saveUsers(); return u; }
+let lstep = 1, pend = null; const lmsg = t => ($('lg_msg').textContent = t);
+function initLogin(mode) {
+  lmode = mode || (users.length ? 'pick' : 'email'); lstep = 1; pend = null; user = null;
+  ['lg_email', 'lg_name', 'lg_area', 'lg_pin', 'lg_pin2'].forEach(i => ($(i).value = '')); renderLogin(); go('login'); (lmode === 'pick' ? $('lg_pin') : $('lg_email')).focus();
+}
+function renderLogin() {
+  const pick = lmode === 'pick', cr = lmode === 'create', s2 = pick || lstep === 2, s1 = !s2;
+  $('lg_acc').innerHTML = users.map(u => `<option value="${esc(u.wid)}">${esc(u.name)} (${esc(u.email || u.area || u.wid)})</option>`).join('');
+  $('lg_pick').hidden = !pick; $('lg_st1').hidden = !s1; $('lg_new').hidden = !(cr && s1); $('lg_st2').hidden = !s2; $('lg_conf').hidden = !(cr && s2 && !pick);
+  $('lg_hi').textContent = pick ? 'Log in' : s2 ? (cr ? 'Set your PIN' : 'Enter your PIN') : cr ? 'Create your ASHA account' : 'Log in with your government email';
+  $('lg_sum').textContent = !pick && s2 && pend ? pend.email : ''; $('lg_go').textContent = pick ? 'Log in' : s2 ? (cr ? 'Confirm and continue' : 'Log in') : 'Next';
+  $('lg_other').hidden = !(pick || (s1 && cr)); $('lg_create').hidden = !(pick || (s1 && !cr)); $('lg_back').hidden = pick || !(s2 || users.length);
+  $('lg_demo').hidden = !(cfg.demo && s1); $('lg_rm').hidden = !pick; $('lg_reset').hidden = !pick; lmsg('');
+}
+$('lgf').onsubmit = async e => {
+  e.preventDefault(); const pin = $('lg_pin').value.trim();
+  if (lmode === 'pick') {
+    if (!/^\d{4}$/.test(pin)) return lmsg('Enter a 4-digit PIN.'); const u = users.find(x => x.wid === $('lg_acc').value); if (!u) return lmsg('Choose an account.');
+    const r = await tryPin(u, pin); if (!r.ok) return lmsg(r.msg); user = u; return enter();
+  }
+  if (lstep === 1) {
+    const email = $('lg_email').value.trim().toLowerCase(); if (!okEmail(email)) return lmsg('Use your government email (ending ' + cfg.domains.map(d => '.' + d).join(' or ') + ').');
+    if (lmode === 'create') { const n = $('lg_name').value.trim(); if (n.length < 2) return lmsg('Enter your name.'); if (users.some(x => x.email === email)) return lmsg('This email is already on this phone. Use Log in.'); pend = { email, name: n, area: $('lg_area').value.trim() }; } else pend = { email };
+    lstep = 2; renderLogin(); return $('lg_pin').focus();
+  }
+  if (!/^\d{4}$/.test(pin)) return lmsg('Enter a 4-digit PIN.'); const email = pend.email;
+  if (lmode === 'create') {
+    if (weak(pin)) return lmsg('Choose a PIN that is not easy to guess (not 1234 or 0000).'); if (pin !== $('lg_pin2').value.trim()) return lmsg('The two PINs do not match.');
+    lmsg('Creating account...'); const r = await api('/api/register', { email, name: pend.name, area: pend.area, pin });
+    if (!r.ok) return lmsg(r.status === 409 ? 'This email is already registered. Go back and use "Log in with another email".' : r.json.error || 'Could not create the account.');
+    user = await addLocal({ ...pend, wid: r.json.wid }, pin); return enter();
+  }
+  const local = users.find(x => x.email === email);
+  if (local) { const r = await tryPin(local, pin); if (!r.ok) return lmsg(r.msg); user = local; return enter(); }
+  lmsg('Checking...'); const r = await api('/api/login', { email, pin }); if (!r.ok) return lmsg(r.json.error || 'Could not log in.');
+  user = await addLocal({ email, name: r.json.name, area: r.json.area, wid: r.json.wid }, pin); enter();
+};
+$('lg_other').onclick = () => initLogin('email'); $('lg_create').onclick = () => initLogin('create');
+$('lg_back').onclick = () => { if (lmode !== 'pick' && lstep === 2) { lstep = 1; $('lg_pin').value = $('lg_pin2').value = ''; renderLogin(); $('lg_email').focus(); } else initLogin('pick'); };
+$('lg_demo').onclick = () => { user = { name: 'Demo ASHA', area: 'Demo PHC', wid: 'DEMO-0001', email: null }; enter(); };
+$('lg_acc').onchange = () => $('lg_pin').focus();
+$('lg_rm').onclick = async () => {
+  const u = users.find(x => x.wid === $('lg_acc').value), pin = $('lg_pin').value.trim(); if (!u) return; if (!/^\d{4}$/.test(pin)) return lmsg("Type this account's PIN, then tap Remove.");
+  const r = await tryPin(u, pin); if (!r.ok) return lmsg(r.msg); if (!confirm('Remove ' + u.name + ' from this phone? Visits not synced yet will be lost.')) return;
+  store = store.filter(x => x.worker_id !== u.wid); users = users.filter(x => x.wid !== u.wid); saveUsers(); persist(); initLogin();
+};
+$('lg_reset').onclick = () => {
+  if (!confirm('Erase ALL accounts and visits on this phone? Visits not synced yet will be lost.')) return;
+  Object.keys(localStorage).filter(k => k.startsWith('asha_')).forEach(k => localStorage.removeItem(k)); users = []; store = []; initLogin();
+};
+$('hm_back').onclick = () => { stopAll(); initLogin(); };
+function enter() { $('hm_name').textContent = 'Namaste, ' + user.name; $('hm_area').textContent = user.area || user.wid; $('lang').value = localStorage.getItem('asha_lang') || 'te'; go('home'); history.pushState(null, ''); sync(); }
+$('lang').onchange = () => localStorage.setItem('asha_lang', $('lang').value);
+async function needPin() { const c = $('ac_cur').value.trim(); $('ac_cur').value = ''; if (!/^\d{4}$/.test(c)) { toast('Enter your current PIN first.'); $('ac_cur').focus(); return null; } const r = await tryPin(user, c); if (!r.ok) { toast(r.msg); return null; } return c; }
+$('ac_save').onclick = async () => {
+  const n = $('ac_name').value.trim(), p = $('ac_pin').value.trim(); if (n.length < 2) return toast('Enter a name.');
+  if (p) {
+    if (!/^\d{4}$/.test(p)) return toast('PIN must be 4 digits.'); if (weak(p)) return toast('Choose a PIN that is not easy to guess.'); if (!user.email) return toast('Demo account has no PIN.');
+    const cp = await needPin(); if (!cp) return; const r = await api('/api/pin', { email: user.email, oldPin: cp, newPin: p }); if (!r.ok) return toast(r.json.error || 'Could not change the PIN.');
+    user.salt = rnd(); user.pin = await hash(p, user.salt);
+  }
+  user.name = n; user.area = $('ac_area').value.trim(); saveUsers(); $('ac_pin').value = ''; $('hm_name').textContent = 'Namaste, ' + n; $('hm_area').textContent = user.area || user.wid; toast(p ? 'PIN changed ✓' : 'Profile saved ✓');
+};
+$('ac_out').onclick = () => initLogin(); $('ac_switch').onclick = () => initLogin();
+$('ac_add').onclick = () => initLogin('create');
+$('ac_del').onclick = async () => {
+  if (!user.email) return toast('The demo account cannot be deleted.'); if (!(await needPin())) return; const w = mine().filter(r => !r.synced).length;
+  if (!confirm('Remove this account and its visits from this phone?' + (w ? ' ' + w + ' visit(s) are not synced yet and will be lost.' : ''))) return;
+  store = store.filter(r => r.worker_id !== user.wid); users = users.filter(u => u.wid !== user.wid); saveUsers(); persist(); initLogin();
+};
+
+// ---- speech: continuous listening that restarts itself and never duplicates text ----
+function listen(o) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { o.onError('Voice input needs Chrome or Edge. Type the conversation instead.'); return null; }
+  let done = o.base || '', interim = '', stopped = false, r, empty = 0; // "done" is kept here, never read back from the screen
+  const show = () => o.onText((done + ' ' + interim).trim());
+  const commit = s => { s = s.trim(); if (s && !(s.length > 12 && done.endsWith(s))) done = (done + ' ' + s).trim(); };
+  const go1 = () => {
+    r = new SR(); r.lang = o.lang; if (!navigator.onLine && 'processLocally' in r) r.processLocally = true; r.continuous = !!o.continuous; r.interimResults = true;
+    r.onresult = e => { empty = 0; interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) commit(t); else interim += t; } show(); };
+    r.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopped = true; o.onError('Microphone is blocked. Allow it in the address bar, or type the conversation.'); }
+      else if (e.error === 'language-not-supported') { stopped = true; o.onError('Offline voice for this language is not installed. Type the conversation, or tap Get offline voice once while online.'); }
+      else if (e.error === 'network') { stopped = true; o.onError('Voice needs internet in this browser. Type the conversation if offline.'); }
+    };
+    r.onend = () => { commit(interim); interim = ''; show(); if (!stopped && o.continuous && empty++ < 300) setTimeout(go1, empty > 3 ? 800 : 250); else o.onDone(); };
+    try { r.start(); } catch { /* already started */ }
+  };
+  go1(); const stop = () => { stopped = true; try { r.stop(); } catch { /* ignore */ } }; stop.set = t => { done = t; interim = ''; }; return stop;
+}
+function heardOnce(lang, ms) { return new Promise(res => { let h = '', done = false, stop = null, tm = null; const fin = () => { if (done) return; done = true; clearTimeout(tm); if (stop) stop(); res(h); }; stop = listen({ lang, onText: t => (h = t), onError: fin, onDone: fin }); tm = setTimeout(fin, ms); if (!stop) fin(); }); }
+const hasVoice = l => 'speechSynthesis' in window && speechSynthesis.getVoices().some(v => v.lang.toLowerCase().startsWith(l.slice(0, 2)));
+function say1(text, lang) { return new Promise(res => { if (!('speechSynthesis' in window)) return res(); const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.onend = u.onerror = () => res(); speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(res, 20000); }); }
+async function tell(o) { const ok = hasVoice(rl()), t = ok ? o[L2()] : o.en; sys('🔊 ' + t); await say1(t, ok ? rl() : 'en-IN'); }
+const PR = {
+  end: { en: 'Is the conversation over? Say yes or no.', te: 'సంభాషణ అయిపోయిందా? అవును లేదా కాదు అనండి.', hi: 'क्या बातचीत पूरी हो गई? हाँ या नहीं बोलें.' },
+  edit: { en: 'Any more changes to this record? Say no, or tell me the changes.', te: 'ఈ రికార్డ్ లో ఇంకా మార్పులు ఏమైనా ఉన్నాయా? లేవు అనండి, లేదా మార్పులు చెప్పండి.', hi: 'रिकॉर्ड में कोई और बदलाव है? नहीं बोलें, या बदलाव बताएं.' },
+  name: { en: "What is the patient's name?", te: 'రోగి పేరు ఏమిటి?', hi: 'मरीज़ का नाम क्या है?' },
+  month: { en: 'Which month of pregnancy?', te: 'ఎన్నో నెల గర్భం?', hi: 'गर्भावस्था का कौन सा महीना है?' },
+  bp: { en: 'What is the BP? Say like 120 by 80.', te: 'బీపీ ఎంత? 120 బై 80 లాగా చెప్పండి.', hi: 'बीपी कितना है? 120 बाय 80 की तरह बोलें.' },
+  category: { en: 'Is this a pregnant woman or a child?', te: 'ఇది గర్భిణీ స్త్రీనా లేదా చిన్న పిల్లనా?', hi: 'यह गर्भवती महिला है या बच्चा?' } };
+
+// ---- recording: big mic -> listens -> after 7 s of silence asks if the conversation is over ----
+function startRec() {
+  mode = 'rec'; last = Date.now();
+  rec = listen({ lang: rl(), continuous: true, base: $('tx').value, get: () => $('tx').value, onText: t => { if (t !== $('tx').value) last = Date.now(); $('tx').value = t; }, onError: m => sys(m), onDone: () => {} });
+  sys('Listening to the conversation...');
+}
+function haltRec() { if (rec) { const s = rec; rec = null; s(); } }
+$('start').onclick = () => {
+  run++; $('lang2').value = $('lang').value; $('tx').value = ''; editing = false; cur = null; go('record'); t0 = Date.now(); startRec();
+  tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('tm').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 500);
+  watch = setInterval(async () => {
+    if (mode !== 'rec' || !$('tx').value.trim() || Date.now() - last < 7000) return;
+    mode = 'ask'; const my = run; haltRec(); await sleep(300); await tell(PR.end); const a = await heardOnce(rl(), 7000); if (my !== run) return;
+    const k = P.yesNo(a, 'end'); if (k === 'yes') finish(); else { last = Date.now(); startRec(); }
+  }, 600);
+};
+const stopAll = () => { run++; mode = 'idle'; clearInterval(watch); clearInterval(tick); haltRec(); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+$('stop').onclick = () => { if (!$('tx').value.trim()) return sys('Nothing heard yet. Speak, or type the conversation.'); finish(); };
+$('mk').onclick = $('stop').onclick; $('cancel').onclick = () => { stopAll(); go('home'); }; $('redo').onclick = () => { editing = false; go('record'); mode = 'idle'; startRec(); watchRestart(); };
+function watchRestart() { if (!watch) return; }
+
+async function build() {
+  const text = $('tx').value.trim(); let res;
+  try { if (!navigator.onLine) throw new Error('offline'); const r = await fetch('/api/extract', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ transcript: text, language: rl() }), signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error(r.status); res = await r.json(); }
+  catch { res = { record: P.extract(text, rl()), mode: 'offline' }; }
+  cur = res.record; cur.uuid = uid();
+  $('mode').textContent = { ai: 'Filled by AI from the conversation, with safety rules', basic: 'Filled from the conversation using built-in rules', offline: 'Offline: filled on this phone' }[res.mode] || '';
+}
+// after the conversation: read back -> ask for edits -> apply spoken edits -> save
+async function finish() {
+  stopAll(); const my = ++run; mode = 'fin'; $('redo').hidden = false; sys('Making the record...'); await build(); if (my !== run) return; show(); go('review');
+  let fu = 0;
+  for (let i = 0; i < 6; i++) {
+    if (my !== run) return;
+    if (cur.follow_up_question && fu++ < 3) { await tell(PR[cur.follow_up_field] || { en: cur.follow_up_question, te: cur.follow_up_question, hi: cur.follow_up_question }); const a = await heardOnce(rl(), 9000); if (my !== run) return; if (a) { P.applyEdit(cur, { name: 'name ', month: 'pregnancy month ', bp: 'bp ' }[cur.follow_up_field] + a || a, true); show(); continue; } }
+    await tell({ en: P.readback(cur, 'en', 1), te: P.readback(cur, 'te', 1), hi: P.readback(cur, 'hi', 1) }); if (my !== run) return;
+    await tell(PR.edit); const e = await heardOnce(rl(), 10000); if (my !== run) return;
+    const k = P.yesNo(e, 'edit');
+    if (k === 'none') { if (cur.patient_name) return save(); break; }
+    if (k === 'edit') { P.applyEdit(cur, e); show(); sys('✎ Noted: ' + e); continue; }
+    break;
+  }
+  sys('Check the record, then tap Save and sync.');
+}
+function banner() { const b = $('bn'); b.className = 'banner ' + cur.risk_flag; b.textContent = cur.risk_flag === 'refer' ? '⚠ Refer: ' + cur.risk_reason : '✓ No danger signs found. This is a record, not a diagnosis.'; $('fu').hidden = !cur.follow_up_question; $('fq').textContent = cur.follow_up_question || ''; }
+function show() {
+  F.forEach(k => { const e = $('f_' + k); e.value = cur[k] ?? ''; e.classList.toggle('miss', e.value === '' && (k === 'patient_name' || (k === 'pregnancy_month' && cur.category === 'pregnancy') || (k === 'bp_systolic' && cur.category === 'pregnancy'))); });
+  $('f_symptoms').value = (cur.symptoms || []).join(', '); $('f_medicines_given').value = (cur.medicines_given || []).join(', '); $('f_notes').value = cur.notes || ''; banner();
+}
+function readForm() {
+  F.forEach(k => { const v = $('f_' + k).value.trim(); cur[k] = k === 'patient_name' ? v || null : k === 'category' ? v || 'other' : v === '' ? null : +v; });
+  const list = s => $(s).value.split(',').map(x => x.trim()).filter(Boolean);
+  cur.symptoms = list('f_symptoms'); cur.medicines_given = list('f_medicines_given'); cur.notes = $('f_notes').value.trim() || null; P.assess(cur, cur.raw_transcript); return cur;
+}
+$('v_review').addEventListener('input', e => { if (cur && e.target.id.startsWith('f_')) { readForm(); banner(); } });
+$('say').onclick = async () => { if (!cur) return; readForm(); await tell({ en: P.readback(cur, 'en', 1), te: P.readback(cur, 'te', 1), hi: P.readback(cur, 'hi', 1) }); };
+$('save').onclick = () => save();
+function save() {
+  if (!cur) return; readForm(); if (!cur.patient_name) { toast('Add the patient name first.'); return $('f_patient_name').focus(); }
+  Object.assign(cur, { worker_id: user.wid, worker_name: user.name, visit_date: cur.visit_date || new Date().toISOString(), updated_at: new Date().toISOString(), synced: false });
+  const old = store.findIndex(r => r.uuid === cur.uuid), item1 = { ...cur }; if (old >= 0) store[old] = item1; else store.unshift(item1);
+  toast((editing ? 'Updated ✓ ' : 'Saved ✓ ') + cur.patient_name); stopAll(); cur = null; $('tx').value = ''; editing = false; persist(); go('home'); sync();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (!b) return; const r = store.find(x => x.uuid === b.dataset.edit); if (!r) return; stopAll(); cur = { ...r }; editing = true; show(); $('redo').hidden = true; sys('Editing a saved visit. Change anything, then tap Save and sync to update it.'); go('review'); });
+async function sync() {
+  const todo = mine().filter(r => !r.synced); if (!todo.length || !navigator.onLine) return drawAll();
+  try { const r = await fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ records: todo.slice(0, 100) }) }); if (r.ok) { const { synced_uuids } = await r.json(); store.forEach(x => { if (synced_uuids.includes(x.uuid)) x.synced = true; }); persist(); } } catch { /* retry later */ }
+}
+$('sync').onclick = async () => { $('smsg').textContent = 'Syncing...'; await sync(); $('smsg').textContent = mine().some(r => !r.synced) ? 'Could not sync. Records are safe on this device.' : 'All records synced ✓'; };
+const item = r => `<div class="rec"><b>${esc(r.patient_name)}</b> · ${esc(r.category)}${r.pregnancy_month ? ', month ' + esc(r.pregnancy_month) : ''}${r.bp_systolic ? ' · BP ' + esc(r.bp_systolic) + '/' + esc(r.bp_diastolic) : ''}${r.risk_flag === 'refer' ? ' <span class="r2">REFER</span>' : ''}<button data-edit="${esc(r.uuid)}">Edit</button><br><small>${esc((r.symptoms || []).join(', ') || 'no symptoms noted')} · ${new Date(r.visit_date).toLocaleDateString()} · ${r.synced ? 'synced' : 'not synced'}</small></div>`;
+const none = t => `<p class="msg">${t}</p>`;
+function drawAll() {
+  $('net').textContent = navigator.onLine ? 'online' : 'offline: saved on this device, syncs later'; $('net').className = 'pill' + (navigator.onLine ? '' : ' warn'); if (!user) return;
+  const m = mine(), today = new Date().toDateString(), ref = m.filter(r => r.risk_flag === 'refer');
+  $('s1').textContent = m.filter(r => new Date(r.visit_date).toDateString() === today).length; $('s2').textContent = ref.length; $('s3').textContent = m.filter(r => !r.synced).length;
+  $('l_ref').innerHTML = ref.slice(0, 5).map(item).join('') || none('No patients to refer.'); $('l_rec').innerHTML = m.slice(0, 5).map(item).join('') || none('No visits yet. Tap Start visit recording.');
+  $('l_all').innerHTML = m.map(item).join('') || none('No visits yet.'); $('cnt').textContent = m.length + ' visits';
+  $('ac_name').value = user.name; $('ac_area').value = user.area || ''; $('ac_wid').textContent = user.email || user.wid;
+}
+$('n_home').onclick = () => go('home'); $('n_rec').onclick = () => go('records'); $('n_acct').onclick = () => go('acct');
+addEventListener('online', () => { drawAll(); sync(); }); addEventListener('offline', drawAll);
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+
+$('tx').addEventListener('input', () => { if (rec && rec.set) rec.set($('tx').value); });
+// ---- language switch while recording, offline voice, back navigation, auto-lock, background sync, offline app ----
+$('lang2').innerHTML = $('lang').innerHTML;
+$('lang2').onchange = () => { $('lang').value = $('lang2').value; localStorage.setItem('asha_lang', $('lang').value); if (mode === 'rec') { haltRec(); startRec(); } };
+$('offv').onclick = async () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, m = $('offmsg');
+  if (!SR || !SR.install) { m.textContent = 'This browser cannot download offline voice. Use the latest Chrome, or type the conversation when offline.'; return; }
+  try { const o = { langs: [rl()], processLocally: true }; if ((await SR.available(o)) === 'available') { m.textContent = 'Offline voice is ready for this language ✓'; return; } m.textContent = 'Downloading offline voice...'; m.textContent = (await SR.install(o)) ? 'Offline voice installed ✓' : 'Not available for this language. Typing works offline.'; }
+  catch { m.textContent = 'Offline voice is not available here. Typing works offline.'; }
+};
+function back() {
+  const v = V.find(x => !$('v_' + x).hidden);
+  if (v === 'record') { if ($('tx').value.trim() && !confirm('Discard this recording?')) return; stopAll(); go('home'); }
+  else if (v === 'review') { if (!editing && cur && !confirm('Discard this unsaved record?')) return; stopAll(); cur = null; editing = false; go('home'); }
+  else if (v === 'records' || v === 'acct') go('home');
+  else if (v === 'login' && addNew && users.length) initLogin();
+}
+document.querySelectorAll('[data-back]').forEach(b => (b.onclick = back));
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('splash').hidden) back(); });
+addEventListener('popstate', () => { if (user) { history.pushState(null, ''); back(); } });
+let idle = Date.now(); ['click', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => (idle = Date.now())));
+setInterval(() => { if (user && mode === 'idle' && Date.now() - idle > 300000) { toast('Locked after 5 minutes of no use.'); initLogin(); } }, 15000);
+setInterval(() => { if (user) sync(); }, 30000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

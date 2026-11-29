@@ -1,0 +1,8 @@
+{
+  "name": "asha-voice-record",
+  "version": "2.0.0",
+  "description": "Voice-first health record app for ASHA and ANM workers in rural India",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
