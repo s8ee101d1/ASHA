@@ -22,7 +22,7 @@ try {
     list: (w, n, o) => Object.values(all).filter(r => !w || r.worker_id === w).sort((a, b) => (b.visit_date || '').localeCompare(a.visit_date || '')).slice(o, o + n) };
 }
 
-const SYSTEM = `You are a health record assistant for ASHA/ANM workers in India. Convert a spoken visit transcript (Telugu, Hindi, English or mixed; may have speech-recognition errors) into JSON. Only record; never diagnose or advise.
+const SYSTEM = `You are a health record assistant for ASHA/ANM workers in India. Convert a complete spoken visit transcript (Telugu, Hindi, English, Tenglish, or Hinglish; may include Romanized words and speech-recognition errors) into JSON. Interpret code-switched Telugu/English and Hindi/English phrases without guessing fields that were not said. Only record; never diagnose or advise.
 Return ONLY JSON with keys: patient_name, age, age_months, category (pregnancy|child|other), pregnancy_month, bp_systolic, bp_diastolic, weight_kg, symptoms (English list), medicines_given (list), notes, risk_flag (normal|refer), risk_reason. Use null for anything not said; never guess. Set refer for BP >=140/90, bleeding, severe headache, blurred vision, reduced baby movement, convulsions, high fever, breathing difficulty. Words like "no iron tablets" mean NOT given - put in notes.`;
 
 async function ai(text) {
@@ -43,7 +43,7 @@ async function extract(text, language) {
   try {
     const a = await ai(P.clean(text)); if (!a) return { record: rule, mode: 'basic' };
     const r = { ...rule };
-    for (const k of ['patient_name', 'age', 'age_months', 'category', 'pregnancy_month', 'bp_systolic', 'bp_diastolic', 'weight_kg', 'notes']) if (a[k] !== undefined && a[k] !== '') r[k] = a[k];
+    for (const k of ['patient_name', 'age', 'age_months', 'category', 'pregnancy_month', 'bp_systolic', 'bp_diastolic', 'weight_kg', 'notes']) if (a[k] !== undefined && a[k] !== null && a[k] !== '') r[k] = a[k];
     if (Array.isArray(a.symptoms)) r.symptoms = a.symptoms.map(String);
     if (Array.isArray(a.medicines_given)) r.medicines_given = a.medicines_given.map(String);
     const aiRefer = a.risk_flag === 'refer'; P.assess(r, text);
@@ -65,7 +65,7 @@ const tries = new Map(), wait = e => { const l = tries.get(e); return l && l.unt
 const bad = e => { const l = tries.get(e) || { n: 0, until: 0 }; l.n++; if (l.n >= 5) l.until = Date.now() + 30000 * 2 ** Math.min(l.n - 5, 5); tries.set(e, l); };
 async function account(p, req, res) {
   if (p === '/api/config') return send(res, 200, { domains: DOM, demo: DEMO });
-  if (req.method !== 'POST') return false;
+  if (req.method !== 'POST' || !['/api/register', '/api/login', '/api/pin'].includes(p)) return false;
   const b = await body(req), email = String(b.email || '').trim().toLowerCase();
   if (p === '/api/register') {
     if (!okEmail(email)) return send(res, 400, { error: 'Use your government email (' + DOM.map(d => '.' + d).join(' or ') + ').' });
@@ -100,7 +100,7 @@ http.createServer(async (req, res) => {
       if (p === '/api/health') return send(res, 200, { status: 'ok', db: store.kind, ai: !!process.env.LLM_API_KEY });
       if (p === '/api/extract' && req.method === 'POST') {
         const { transcript, language } = await body(req);
-        if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 3000) return send(res, 400, { error: 'Send a transcript (1-3000 characters)' });
+        if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 30000) return send(res, 400, { error: 'Send a transcript (1-30000 characters)' });
         return send(res, 200, await extract(transcript, language));
       }
       if (p === '/api/sync' && req.method === 'POST') {

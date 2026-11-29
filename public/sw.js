@@ -1,5 +1,5 @@
 // Offline app shell: network first, falls back to the cached copy when there is no internet. API calls are never cached.
-const C = 'asha-v3', A = ['./', 'index.html', 'parser.js', 'manifest.webmanifest', 'icon.svg'];
+const C = 'asha-v4', A = ['./', 'index.html', 'parser.js', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(A)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

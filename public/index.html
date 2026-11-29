@@ -59,7 +59,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid 
   <div class="top"><button class="back" id="hm_back" type="button" aria-label="Log out and go to login">←</button><small id="hm_area"></small><h1 id="hm_name"></h1><span class="pill" id="net">online</span></div>
   <div class="card pull stats"><div><b id="s1">0</b><span>visits today</span></div><div><b id="s2">0</b><span>to refer</span></div><div><b id="s3">0</b><span>not synced</span></div></div>
   <div class="card"><label for="lang">Conversation language</label><select id="lang"><option value="te">తెలుగు</option><option value="tg">Tenglish (Telugu + English)</option><option value="hi">हिन्दी</option><option value="hg">Hinglish (Hindi + English)</option><option value="en">English</option></select><p></p>
-    <button class="p big" id="start">🎤 Start visit recording</button><p></p><button id="offv" type="button">⬇ Get offline voice for this language</button><p class="msg" id="offmsg"></p><p class="msg">Keep the phone between you and the patient. Just talk normally. After 7 seconds of silence the app asks if you are done.</p></div>
+    <button class="p big" id="start">🎤 Start visit recording</button><p></p><button id="offv" type="button">⬇ Get offline voice for this language</button><p class="msg" id="offmsg"></p><p class="msg">The full conversation is recorded on this device, not uploaded. Tap Done to review the recording and complete transcript before filling the visit record.</p></div>
   <div class="card"><h2>Needs referral</h2><div id="l_ref"></div></div>
   <div class="card"><h2>Recent visits</h2><div id="l_rec"></div></div>
 </main>
@@ -67,11 +67,12 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid 
 <main class="v" id="v_record" hidden><div class="bar"><button class="back" data-back type="button" aria-label="Back">←</button>Recording</div>
   <div class="card" style="text-align:center"><div class="orb" aria-hidden="true">🎤</div><h2 id="tm">00:00</h2><p class="msg" id="msg" role="status">Listening to the conversation...</p>
     <button class="r big" id="stop">Done, make record</button></div>
-  <div class="card"><label for="lang2">Language (switch it if words come out wrong)</label><select id="lang2"></select><p></p><label for="tx">Conversation (live text, you can fix mistakes)</label><textarea id="tx" placeholder="Voice not working? Type or paste the conversation here."></textarea><p></p><div class="row"><button id="mk">Make record</button><button id="cancel">Cancel</button></div></div>
+  <div class="card"><label for="lang2">Language (switch it if words come out wrong)</label><select id="lang2"></select><p class="msg">The full transcript and audio replay will appear after you tap Done.</p></div>
 </main>
 
 <main class="v" id="v_review" hidden><div class="bar"><button class="back" data-back type="button" aria-label="Back">←</button>Check the record</div>
   <div class="card"><h2>Check the record</h2><div class="flow" id="flow" role="status"></div><div class="msg" id="mode"></div><div id="bn" class="banner"></div>
+    <div id="reviewTranscript" hidden><label for="tx">Complete conversation transcript (review or correct it before saving)</label><textarea id="tx" placeholder="Voice not working? Type or paste the full conversation here."></textarea><audio id="fullAudio" controls hidden></audio><p class="msg" id="audioStatus"></p><div class="row"><button id="mk">Re-extract fields</button><button id="cancel">Cancel visit</button></div></div>
     <div class="fu" id="fu" hidden><span id="fq"></span></div>
     <div class="grid">
       <div><label for="f_patient_name">Name</label><input id="f_patient_name"></div>
@@ -85,7 +86,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid 
     <p><label for="f_symptoms">Symptoms (comma separated)</label><input id="f_symptoms"></p>
     <p><label for="f_medicines_given">Medicines given</label><input id="f_medicines_given"></p>
     <p><label for="f_notes">Notes / next visit</label><input id="f_notes"></p>
-    <div class="row"><button id="say">🔊 Read back</button><button id="redo">Back to conversation</button><button id="save" class="p">Save and sync</button></div></div>
+    <div class="row"><button id="say">🔊 Read back</button><button id="redo">Restart conversation</button><button id="save" class="p">Save and sync</button></div></div>
 </main>
 
 <main class="v" id="v_records" hidden>
@@ -105,7 +106,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid 
 const $ = id => document.getElementById(id), P = AshaParser, KEY = 'asha_visits_v2', UK = 'asha_users';
 const F = ['patient_name', 'category', 'age', 'age_months', 'pregnancy_month', 'weight_kg', 'bp_systolic', 'bp_diastolic'];
 const V = ['login', 'home', 'record', 'review', 'records', 'acct'];
-let users = JSON.parse(localStorage.getItem(UK) || '[]'), user = null, store = JSON.parse(localStorage.getItem(KEY) || '[]'), cur = null, rec = null, watch = null, tick = null, t0 = 0, last = 0, mode = 'idle', run = 0, editing = false, addNew = false;
+let users = JSON.parse(localStorage.getItem(UK) || '[]'), user = null, store = JSON.parse(localStorage.getItem(KEY) || '[]'), cur = null, rec = null, tick = null, t0 = 0, mode = 'idle', run = 0, editing = false, addNew = false;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
 const sys = t => { $('msg').textContent = t; $('flow').textContent = t; };
@@ -125,9 +126,8 @@ async function tryPin(u, pin) {
   const n = (lk.n || 0) + 1; localStorage.setItem(lockKey(u), JSON.stringify({ n, until: n >= 5 ? Date.now() + 30000 * 2 ** Math.min(n - 5, 5) : 0 }));
   return { ok: false, msg: n >= 5 ? 'Too many wrong PINs. Locked for a while.' : 'Wrong PIN. ' + (5 - n) + ' tries left.' };
 }
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const mine = () => store.filter(r => r.worker_id === user.wid);
-const rl = () => ({ te: 'te-IN', tg: 'en-IN', hi: 'hi-IN', hg: 'en-IN', en: 'en-IN' }[$('lang').value]); // Tenglish and Hinglish use the English engine
+const rl = () => ({ te: 'te-IN', tg: 'te-IN', hi: 'hi-IN', hg: 'hi-IN', en: 'en-IN' }[$('lang').value]);
 const L2 = () => ({ te: 'te', tg: 'te', hi: 'hi', hg: 'hi', en: 'en' }[$('lang').value]);
 const persist = () => { localStorage.setItem(KEY, JSON.stringify(store)); drawAll(); };
 const saveUsers = () => localStorage.setItem(UK, JSON.stringify(users));
@@ -215,81 +215,137 @@ $('ac_del').onclick = async () => {
   store = store.filter(r => r.worker_id !== user.wid); users = users.filter(u => u.wid !== user.wid); saveUsers(); persist(); initLogin();
 };
 
+// ---- full local audio capture and continuous speech recognition ----
+let mediaStream = null, mediaRecorder = null, audioChunks = [], audioUrl = null, startSerial = 0;
+function clearAudio() {
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = null; $('fullAudio').removeAttribute('src'); $('fullAudio').hidden = true; $('fullAudio').load();
+}
+async function startAudio() {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    $('audioStatus').textContent = 'This browser cannot record audio. The complete speech transcript will still be used.';
+    return false;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (mode !== 'rec') { stream.getTracks().forEach(track => track.stop()); return false; }
+    const recorder = new MediaRecorder(stream);
+    mediaStream = stream; mediaRecorder = recorder; audioChunks = [];
+    recorder.ondataavailable = e => { if (e.data.size) audioChunks.push(e.data); };
+    recorder.start(1000);
+    $('audioStatus').textContent = 'Recording full audio on this device. It is not uploaded and will be cleared after save or cancel.';
+    return true;
+  } catch (e) {
+    const reason = e.name === 'NotAllowedError' ? 'Microphone permission was denied.' : e.name === 'NotFoundError' ? 'No microphone was found.' : 'Audio recording could not start: ' + e.message;
+    $('audioStatus').textContent = reason + ' Speech transcription can still be used.';
+    return false;
+  }
+}
+function stopAudio() {
+  const recorder = mediaRecorder, stream = mediaStream;
+  mediaRecorder = null; mediaStream = null;
+  const release = () => { if (stream) stream.getTracks().forEach(track => track.stop()); };
+  if (!recorder) { release(); return Promise.resolve(null); }
+  return new Promise(resolve => {
+    recorder.onstop = () => {
+      release();
+      const blob = new Blob(audioChunks, { type: recorder.mimeType || 'audio/webm' });
+      audioChunks = []; resolve(blob.size ? blob : null);
+    };
+    recorder.onerror = e => {
+      release(); audioChunks = [];
+      $('audioStatus').textContent = 'Audio recording failed: ' + (e.error?.message || 'unknown recorder error') + '. Review the transcript before continuing.';
+      resolve(null);
+    };
+    try { if (recorder.state !== 'inactive') recorder.stop(); else recorder.onstop(); }
+    catch (e) {
+      release(); audioChunks = [];
+      $('audioStatus').textContent = 'Could not finalize audio: ' + e.message + '. Review the transcript before continuing.';
+      resolve(null);
+    }
+  });
+}
 // ---- speech: continuous listening that restarts itself and never duplicates text ----
 function listen(o) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { o.onError('Voice input needs Chrome or Edge. Type the conversation instead.'); return null; }
-  let done = o.base || '', interim = '', stopped = false, r, empty = 0; // "done" is kept here, never read back from the screen
-  const show = () => o.onText((done + ' ' + interim).trim());
+  let done = o.base || '', sessionText = '', sessionResultOffset = 0, resultCount = 0, stopped = false, r, resolveStop; // "done" is kept here, never read back from the screen
+  const show = () => o.onText((done + ' ' + sessionText).trim());
   const commit = s => { s = s.trim(); if (s && !(s.length > 12 && done.endsWith(s))) done = (done + ' ' + s).trim(); };
   const go1 = () => {
+    if (stopped) return;
     r = new SR(); r.lang = o.lang; if (!navigator.onLine && 'processLocally' in r) r.processLocally = true; r.continuous = !!o.continuous; r.interimResults = true;
-    r.onresult = e => { empty = 0; interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) commit(t); else interim += t; } show(); };
+    sessionText = ''; sessionResultOffset = 0; resultCount = 0;
+    r.onresult = e => {
+      const parts = [];
+      for (let i = sessionResultOffset; i < e.results.length; i++) {
+        const result = e.results[i], text = result[0].transcript.trim();
+        if (text) parts.push(text);
+      }
+      resultCount = e.results.length;
+      sessionText = parts.join(' ');
+      show();
+    };
     r.onerror = e => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopped = true; o.onError('Microphone is blocked. Allow it in the address bar, or type the conversation.'); }
-      else if (e.error === 'language-not-supported') { stopped = true; o.onError('Offline voice for this language is not installed. Type the conversation, or tap Get offline voice once while online.'); }
+      else if (e.error === 'language-not-supported') { stopped = true; o.onError('This browser cannot recognize the selected language. Try installing its offline voice while online, or type the conversation.'); }
       else if (e.error === 'network') { stopped = true; o.onError('Voice needs internet in this browser. Type the conversation if offline.'); }
     };
-    r.onend = () => { commit(interim); interim = ''; show(); if (!stopped && o.continuous && empty++ < 300) setTimeout(go1, empty > 3 ? 800 : 250); else o.onDone(); };
+    r.onend = () => {
+      commit(sessionText); sessionText = ''; show();
+      const doneStop = resolveStop; resolveStop = null; if (doneStop) doneStop();
+      if (!stopped && o.continuous) setTimeout(go1, 250); else o.onDone();
+    };
     try { r.start(); } catch { /* already started */ }
   };
-  go1(); const stop = () => { stopped = true; try { r.stop(); } catch { /* ignore */ } }; stop.set = t => { done = t; interim = ''; }; return stop;
+  go1(); const stop = () => {
+    stopped = true;
+    return new Promise(resolve => {
+      resolveStop = resolve;
+      try { r.stop(); } catch { resolveStop = null; resolve(); }
+    });
+  }; stop.set = t => { done = t; sessionText = ''; sessionResultOffset = resultCount; }; return stop;
 }
-function heardOnce(lang, ms) { return new Promise(res => { let h = '', done = false, stop = null, tm = null; const fin = () => { if (done) return; done = true; clearTimeout(tm); if (stop) stop(); res(h); }; stop = listen({ lang, onText: t => (h = t), onError: fin, onDone: fin }); tm = setTimeout(fin, ms); if (!stop) fin(); }); }
 const hasVoice = l => 'speechSynthesis' in window && speechSynthesis.getVoices().some(v => v.lang.toLowerCase().startsWith(l.slice(0, 2)));
 function say1(text, lang) { return new Promise(res => { if (!('speechSynthesis' in window)) return res(); const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.onend = u.onerror = () => res(); speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(res, 20000); }); }
 async function tell(o) { const ok = hasVoice(rl()), t = ok ? o[L2()] : o.en; sys('🔊 ' + t); await say1(t, ok ? rl() : 'en-IN'); }
-const PR = {
-  end: { en: 'Is the conversation over? Say yes or no.', te: 'సంభాషణ అయిపోయిందా? అవును లేదా కాదు అనండి.', hi: 'क्या बातचीत पूरी हो गई? हाँ या नहीं बोलें.' },
-  edit: { en: 'Any more changes to this record? Say no, or tell me the changes.', te: 'ఈ రికార్డ్ లో ఇంకా మార్పులు ఏమైనా ఉన్నాయా? లేవు అనండి, లేదా మార్పులు చెప్పండి.', hi: 'रिकॉर्ड में कोई और बदलाव है? नहीं बोलें, या बदलाव बताएं.' },
-  name: { en: "What is the patient's name?", te: 'రోగి పేరు ఏమిటి?', hi: 'मरीज़ का नाम क्या है?' },
-  month: { en: 'Which month of pregnancy?', te: 'ఎన్నో నెల గర్భం?', hi: 'गर्भावस्था का कौन सा महीना है?' },
-  bp: { en: 'What is the BP? Say like 120 by 80.', te: 'బీపీ ఎంత? 120 బై 80 లాగా చెప్పండి.', hi: 'बीपी कितना है? 120 बाय 80 की तरह बोलें.' },
-  category: { en: 'Is this a pregnant woman or a child?', te: 'ఇది గర్భిణీ స్త్రీనా లేదా చిన్న పిల్లనా?', hi: 'यह गर्भवती महिला है या बच्चा?' } };
 
-// ---- recording: big mic -> listens -> after 7 s of silence asks if the conversation is over ----
-function startRec() {
-  mode = 'rec'; last = Date.now();
-  rec = listen({ lang: rl(), continuous: true, base: $('tx').value, get: () => $('tx').value, onText: t => { if (t !== $('tx').value) last = Date.now(); $('tx').value = t; }, onError: m => sys(m), onDone: () => {} });
-  sys('Listening to the conversation...');
+// ---- recording: capture audio and transcript until the worker taps Done ----
+async function startRec() {
+  mode = 'rec'; const serial = ++startSerial;
+  if (!mediaRecorder) await startAudio();
+  if (mode !== 'rec' || serial !== startSerial) return;
+  sys('Recording the complete conversation...');
+  rec = listen({ lang: rl(), continuous: true, base: $('tx').value, onText: t => { $('tx').value = t; }, onError: m => sys(m), onDone: () => {} });
 }
-function haltRec() { if (rec) { const s = rec; rec = null; s(); } }
+function haltRec() { if (rec) { const s = rec; rec = null; return s(); } return Promise.resolve(); }
 $('start').onclick = () => {
-  run++; $('lang2').value = $('lang').value; $('tx').value = ''; editing = false; cur = null; go('record'); t0 = Date.now(); startRec();
+  run++; clearAudio(); $('reviewTranscript').hidden = true; $('lang2').value = $('lang').value; $('tx').value = ''; $('audioStatus').textContent = ''; editing = false; cur = null; go('record'); t0 = Date.now(); startRec();
   tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('tm').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 500);
-  watch = setInterval(async () => {
-    if (mode !== 'rec' || !$('tx').value.trim() || Date.now() - last < 7000) return;
-    mode = 'ask'; const my = run; haltRec(); await sleep(300); await tell(PR.end); const a = await heardOnce(rl(), 7000); if (my !== run) return;
-    const k = P.yesNo(a, 'end'); if (k === 'yes') finish(); else { last = Date.now(); startRec(); }
-  }, 600);
 };
-const stopAll = () => { run++; mode = 'idle'; clearInterval(watch); clearInterval(tick); haltRec(); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
-$('stop').onclick = () => { if (!$('tx').value.trim()) return sys('Nothing heard yet. Speak, or type the conversation.'); finish(); };
-$('mk').onclick = $('stop').onclick; $('cancel').onclick = () => { stopAll(); go('home'); }; $('redo').onclick = () => { editing = false; go('record'); mode = 'idle'; startRec(); watchRestart(); };
-function watchRestart() { if (!watch) return; }
+const stopAll = () => { run++; startSerial++; mode = 'idle'; clearInterval(tick); const stopped = haltRec(), audio = stopAudio(); if ('speechSynthesis' in window) speechSynthesis.cancel(); return Promise.all([stopped, audio]).then(([, blob]) => blob); };
+$('stop').onclick = finish;
+$('mk').onclick = $('stop').onclick; $('cancel').onclick = () => { stopAll(); clearAudio(); $('tx').value = ''; $('reviewTranscript').hidden = true; go('home'); };
+$('redo').onclick = async () => {
+  if (!confirm('Restart the conversation? The current transcript and audio will be cleared.')) return;
+  await stopAll(); clearAudio(); $('tx').value = ''; $('reviewTranscript').hidden = true; $('audioStatus').textContent = ''; editing = false; go('record'); startRec();
+};
 
 async function build() {
   const text = $('tx').value.trim(); let res;
   try { if (!navigator.onLine) throw new Error('offline'); const r = await fetch('/api/extract', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ transcript: text, language: rl() }), signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error(r.status); res = await r.json(); }
   catch { res = { record: P.extract(text, rl()), mode: 'offline' }; }
-  cur = res.record; cur.uuid = uid();
+  cur = res.record; if (!cur.uuid) cur.uuid = uid();
   $('mode').textContent = { ai: 'Filled by AI from the conversation, with safety rules', basic: 'Filled from the conversation using built-in rules', offline: 'Offline: filled on this phone' }[res.mode] || '';
 }
-// after the conversation: read back -> ask for edits -> apply spoken edits -> save
+// Extract fields once from the complete transcript, then let the worker review it.
 async function finish() {
-  stopAll(); const my = ++run; mode = 'fin'; $('redo').hidden = false; sys('Making the record...'); await build(); if (my !== run) return; show(); go('review');
-  let fu = 0;
-  for (let i = 0; i < 6; i++) {
-    if (my !== run) return;
-    if (cur.follow_up_question && fu++ < 3) { await tell(PR[cur.follow_up_field] || { en: cur.follow_up_question, te: cur.follow_up_question, hi: cur.follow_up_question }); const a = await heardOnce(rl(), 9000); if (my !== run) return; if (a) { P.applyEdit(cur, { name: 'name ', month: 'pregnancy month ', bp: 'bp ' }[cur.follow_up_field] + a || a, true); show(); continue; } }
-    await tell({ en: P.readback(cur, 'en', 1), te: P.readback(cur, 'te', 1), hi: P.readback(cur, 'hi', 1) }); if (my !== run) return;
-    await tell(PR.edit); const e = await heardOnce(rl(), 10000); if (my !== run) return;
-    const k = P.yesNo(e, 'edit');
-    if (k === 'none') { if (cur.patient_name) return save(); break; }
-    if (k === 'edit') { P.applyEdit(cur, e); show(); sys('✎ Noted: ' + e); continue; }
-    break;
-  }
-  sys('Check the record, then tap Save and sync.');
+  const stopped = stopAll(); const my = ++run; mode = 'fin'; $('redo').hidden = false; sys('Finalizing the complete conversation...'); const audio = await stopped; if (my !== run) return;
+  $('reviewTranscript').hidden = false;
+  if (audio) { clearAudio(); audioUrl = URL.createObjectURL(audio); $('fullAudio').src = audioUrl; $('fullAudio').hidden = false; $('audioStatus').textContent = 'Full audio is ready to replay on this device. It will be cleared after save or cancel.'; }
+  else if ($('audioStatus').textContent.startsWith('Recording full audio')) $('audioStatus').textContent = 'No audio data was captured. Review the complete transcript before continuing.';
+  await build(); if (my !== run) return; show(); go('review');
+  sys('Complete conversation extracted. Review the fields, then tap Save and sync.');
 }
 function banner() { const b = $('bn'); b.className = 'banner ' + cur.risk_flag; b.textContent = cur.risk_flag === 'refer' ? '⚠ Refer: ' + cur.risk_reason : '✓ No danger signs found. This is a record, not a diagnosis.'; $('fu').hidden = !cur.follow_up_question; $('fq').textContent = cur.follow_up_question || ''; }
 function show() {
@@ -308,7 +364,7 @@ function save() {
   if (!cur) return; readForm(); if (!cur.patient_name) { toast('Add the patient name first.'); return $('f_patient_name').focus(); }
   Object.assign(cur, { worker_id: user.wid, worker_name: user.name, visit_date: cur.visit_date || new Date().toISOString(), updated_at: new Date().toISOString(), synced: false });
   const old = store.findIndex(r => r.uuid === cur.uuid), item1 = { ...cur }; if (old >= 0) store[old] = item1; else store.unshift(item1);
-  toast((editing ? 'Updated ✓ ' : 'Saved ✓ ') + cur.patient_name); stopAll(); cur = null; $('tx').value = ''; editing = false; persist(); go('home'); sync();
+  toast((editing ? 'Updated ✓ ' : 'Saved ✓ ') + cur.patient_name); stopAll(); clearAudio(); cur = null; $('tx').value = ''; $('reviewTranscript').hidden = true; editing = false; persist(); go('home'); sync();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (!b) return; const r = store.find(x => x.uuid === b.dataset.edit); if (!r) return; stopAll(); cur = { ...r }; editing = true; show(); $('redo').hidden = true; sys('Editing a saved visit. Change anything, then tap Save and sync to update it.'); go('review'); });
 async function sync() {
@@ -333,17 +389,26 @@ if ('speechSynthesis' in window) speechSynthesis.getVoices();
 $('tx').addEventListener('input', () => { if (rec && rec.set) rec.set($('tx').value); });
 // ---- language switch while recording, offline voice, back navigation, auto-lock, background sync, offline app ----
 $('lang2').innerHTML = $('lang').innerHTML;
-$('lang2').onchange = () => { $('lang').value = $('lang2').value; localStorage.setItem('asha_lang', $('lang').value); if (mode === 'rec') { haltRec(); startRec(); } };
+$('lang2').onchange = async () => { $('lang').value = $('lang2').value; localStorage.setItem('asha_lang', $('lang').value); if (mode === 'rec') { await haltRec(); if (mode === 'rec') startRec(); } };
 $('offv').onclick = async () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, m = $('offmsg');
-  if (!SR || !SR.install) { m.textContent = 'This browser cannot download offline voice. Use the latest Chrome, or type the conversation when offline.'; return; }
-  try { const o = { langs: [rl()], processLocally: true }; if ((await SR.available(o)) === 'available') { m.textContent = 'Offline voice is ready for this language ✓'; return; } m.textContent = 'Downloading offline voice...'; m.textContent = (await SR.install(o)) ? 'Offline voice installed ✓' : 'Not available for this language. Typing works offline.'; }
-  catch { m.textContent = 'Offline voice is not available here. Typing works offline.'; }
+  if (!SR || typeof SR.available !== 'function' || typeof SR.install !== 'function') { m.textContent = 'This browser does not support offline voice downloads. Update Chrome or type the conversation when offline.'; return; }
+  try {
+    const lang = rl(), options = { langs: [lang], processLocally: true }, status = await SR.available(options);
+    if (status === 'available') { m.textContent = 'Offline voice is ready for ' + lang + ' ✓'; return; }
+    if (status !== 'downloadable') {
+      m.textContent = status === 'downloading' ? 'Offline voice is already downloading for ' + lang + '.' : 'This browser does not offer an offline speech model for ' + lang + '. Use online voice recognition or type the conversation.';
+      return;
+    }
+    m.textContent = 'Downloading offline voice for ' + lang + '...';
+    const installed = await SR.install(options);
+    m.textContent = installed ? 'Offline voice installed for ' + lang + ' ✓' : 'The browser could not install an offline model for ' + lang + '. Typing still works offline.';
+  } catch (e) { m.textContent = 'Offline voice download failed: ' + e.message; }
 };
 function back() {
   const v = V.find(x => !$('v_' + x).hidden);
-  if (v === 'record') { if ($('tx').value.trim() && !confirm('Discard this recording?')) return; stopAll(); go('home'); }
-  else if (v === 'review') { if (!editing && cur && !confirm('Discard this unsaved record?')) return; stopAll(); cur = null; editing = false; go('home'); }
+  if (v === 'record') { if (!confirm('Discard this recording?')) return; stopAll(); clearAudio(); $('tx').value = ''; $('reviewTranscript').hidden = true; go('home'); }
+  else if (v === 'review') { if (!editing && cur && !confirm('Discard this unsaved record?')) return; stopAll(); clearAudio(); $('tx').value = ''; $('reviewTranscript').hidden = true; cur = null; editing = false; go('home'); }
   else if (v === 'records' || v === 'acct') go('home');
   else if (v === 'login' && addNew && users.length) initLogin();
 }

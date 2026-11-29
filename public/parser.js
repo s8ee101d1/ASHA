@@ -4,29 +4,30 @@
   if (typeof module === 'object' && module.exports) module.exports = m; else root.AshaParser = m;
 })(this, function () {
   const SYM = [ // key, regex, telugu, hindi, danger
-    ['swelling', /swell|స్వెల్లింగ్|स्वेलिंग|oedema|edema|vaapu|vapu|soojan|వాపు|సూజన|सूजन|sujan/i, 'వాపు', 'सूजन'],
-    ['headache', /head ?ache|హెడేక్|హెడ్ ఏక్|हेडेक|हेड एक|thala ?noppi|tala ?noppi|sar ?dard|తలనొప్పి|सिरदर्द|sir ?dard/i, 'తలనొప్పి', 'सिरदर्द'],
-    ['bleeding', /bleed|raktam|rakthasravam|khoon aa|రక్తస్రావం|బ్లీడింగ్|ब्लीडिंग|खून (?:आ|बह)/i, 'రక్తస్రావం', 'ब्लीडिंग', true],
+    ['swelling', /swell(?:ing)?|స్వెల్లింగ్|स्वेलिंग|oedema|edema|vaapu|vapu|soojan|వాపు|సూజన|सूजन|sujan/i, 'వాపు', 'सूजन'],
+    ['headache', /head ?ache|హెడేక్|హెడ్ ఏక్|हेडेक|हेड एक|thala ?noppi|tala ?noppi|sar(?: ?dard| me(?:in)? dard)|sir(?: ?dard| me(?:in)? dard)|తలనొప్పి|सिरदर्द/i, 'తలనొప్పి', 'सिरदर्द'],
+    ['bleeding', /bleed(?:ing)?|raktam|rakthasravam|khoon (?:aa|bah)|khun (?:aa|bah)|రక్తస్రావం|బ్లీడింగ్|ब्लीडिंग|खून (?:आ|बह)/i, 'రక్తస్రావం', 'ब्लीडिंग', true],
     ['blurred vision', /blur|kallu masaka|dhundla|dhundhla|మసక|धुंधला|dhundh/i, 'కళ్ళు మసక', 'धुंधला दिखना', true],
     ['nausea', /nausea|నాసియా|नॉशिया|vikaram|matli|వికారం|मतली/i, 'వికారం', 'मतली'],
     ['fever', /fever|ఫీవర్|फीवर|jvaram|bukhaar|జ్వరం|बुखार|bukhar|jwaram/i, 'జ్వరం', 'बुखार'],
-    ['vomiting', /vomit|వామిటింగ్|वोमिटिंग|वॉमिटिंग|vanthulu|vaanthulu|ulti|వాంతి|उल्टी/i, 'వాంతులు', 'उल्टी'],
+    ['vomiting', /vomit(?:ing)?|వామిటింగ్|वोमिटिंग|वॉमिटिंग|vanthulu|vaanthulu|ulti|వాంతి|उल्टी/i, 'వాంతులు', 'उल्टी'],
     ['diarrhoea', /diarr?h?oea|virechanalu|dast|diarrhea|loose motion|విరేచన|दस्त/i, 'విరేచనాలు', 'दस्त'],
-    ['abdominal pain', /(?:stomach|abdominal|belly) pain|kadupu noppi|pet dard|కడుపు నొప్పి|पेट (?:में )?दर्द/i, 'కడుపు నొప్పి', 'पेट दर्द'],
-    ['dizziness', /dizz|డిజ్జీ|डिज़ी|chakkar|thala tirugu|తల తిర|चक्कर/i, 'తల తిరగడం', 'चक्कर'],
-    ['weakness', /weak|tired|వీక్‌నెస్|వీక్ గా|वीकनेस|neerasam|neeraasam|nirasam|kamjori|నీరసం|कमजोरी|kamzori/i, 'నీరసం', 'कमजोरी'],
+    ['abdominal pain', /(?:stomach|abdominal|belly) pain|kadupu(?: lo)? noppi|pet(?: me(?:in)?)? dard|కడుపు నొప్పి|पेट (?:में )?दर्द/i, 'కడుపు నొప్పి', 'पेट दर्द'],
+    ['dizziness', /dizz(?:y|iness)?|డిజ్జీ|डिज़ी|chakkar|thala tirugu|తల తిర|चक्कर/i, 'తల తిరగడం', 'चक्कर'],
+    ['weakness', /weak(?:ness)?|tired|వీక్‌నెస్|వీక్ గా|वीकनेस|neerasam|neeraasam|nirasam|kamjori|నీరసం|कमजोरी|kamzori/i, 'నీరసం', 'कमजोरी'],
     ['cough', /cough|daggu|khansi|khaansi|దగ్గు|खांसी|खाँसी/i, 'దగ్గు', 'खांसी'],
-    ['breathing difficulty', /breath|బ్రీతింగ్|ब्रीदिंग|oopiri|saans|ఊపిరి|सांस|साँस/i, 'ఊపిరి ఆడకపోవడం', 'सांस की तकलीफ', true],
-    ['convulsions', /convuls|murcha|daura|seizure|\bfits\b|మూర్ఛ|दौरे|दौरा/i, 'మూర్ఛ', 'दौरे', true],
+    ['breathing difficulty', /breath(?:ing)?|బ్రీతింగ్|ब्रीदिंग|oopiri|saans|ఊపిరి|सांस|साँस/i, 'ఊపిరి ఆడకపోవడం', 'सांस की तकलीफ', true],
+    ['convulsions', /convuls(?:ion|ions)?|murcha|daura|seizure|\bfits\b|మూర్ఛ|दौरे|दौरा/i, 'మూర్ఛ', 'दौरे', true],
   ];
-  const MOVE = /(?:no|less|reduced|not)\b.{0,15}\bmov|not moving|not kicking|kadalika (?:ledu|taggindi)|hal ?chal (?:nahi|kam)|కదలిక (?:లేదు|తగ్గ)|हलचल (?:नहीं|कम)/i;
+  const MOVE = /(?:no|less|reduced|not)\b.{0,15}\bmov|not moving|not kicking|baby movement (?:less|kam)|kadalika (?:ledu|ledhu|taggindi)|pillala kadalika (?:ledu|ledhu)|hal ?chal (?:nahi|nahin|kam)|కదలిక (?:లేదు|తగ్గ)|हलचल (?:नहीं|कम)/i;
   const MEDS = [['iron tablets', /iron|ayran|aayran|\bifa\b|ఐరన్|आयरन/i], ['calcium', /calcium|calsium|kaalshiyam|కాల్షియం|క్యాల్షియం|कैल्शियम/i], ['TT injection', /\btt\b|tetanus|టీటీ|टीटी/i],
     ['ORS', /\bors\b|ఓఆర్ఎస్|ओआरएस/i], ['paracetamol', /paracetamol|పారాసెటమాల్|पैरासिटामोल/i], ['folic acid', /folic|ఫోలిక్|फोलिक/i]];
-  const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, ఒకటి: 1, రెండు: 2, మూడు: 3, నాలుగు: 4, ఐదు: 5, ఆరు: 6, ఏడు: 7, ఎనిమిది: 8, తొమ్మిది: 9, పది: 10, వన్: 1, सेवन: 7, फोर: 4, फाइव: 5, सिक्स: 6, एट: 8, नाइन: 9, टेन: 10, वन: 1, टू: 2, थ्री: 3, టూ: 2, త్రీ: 3, ఫోర్: 4, ఫైవ్: 5, సిక్స్: 6, సెవెన్: 7, ఎయిట్: 8, నైన్: 9, టెన్: 10,
+  const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, okati: 1, rendu: 2, moodu: 3, naalugu: 4, aidu: 5, aaru: 6, edu: 7, enimidi: 8, tommidi: 9, padi: 10, ఒకటి: 1, రెండు: 2, మూడు: 3, నాలుగు: 4, ఐదు: 5, ఆరు: 6, ఏడు: 7, ఎనిమిది: 8, తొమ్మిది: 9, పది: 10, वన్: 1, सेवन: 7, फोर: 4, फाइव: 5, सिक्स: 6, एट: 8, नाइन: 9, टेन: 10, वन: 1, टू: 2, थ्री: 3, టూ: 2, త్రీ: 3, ఫోర్: 4, ఫైవ్: 5, సిక్స్: 6, సెవెన్: 7, ఎయిట్: 8, నైన్: 9, టెన్: 10,
     एक: 1, दो: 2, तीन: 3, चार: 4, पांच: 5, पाँच: 5, छह: 6, छः: 6, सात: 7, आठ: 8, नौ: 9, दस: 10 };
   const NW = Object.keys(NUM).join('|');
   const PREG = /pregnan|garbham|garbh|గర్భ|गर्भ|expecting|ప్రెగ్నెన్సీ|प्रेगनेंट|प्रेगनेंसी|\banc\b|ప్రెగ్నె|प्रेग्नेंट/i, CHILD = /child|baby|bachcha|bachha|bacha|pilla|pillodu|బేబీ|బేబి|చైల్డ్|infant|newborn|kid|\bson\b|daughter|పాప|బాబు|శిశు|పిల్ల|बच्च|शिशु|नवजात/i;
-  const NEG_B = /\b(?:no|not|without|denies|nil)\s*$/i, NEG_A = /^\s*[,.]?\s*(?:లేదు|లేవు|లేకుండా|नहीं|नही|nahi|nahin|ledu|ledhu)/i;
+  const NEG_B = /(?:\b(?:no|not|without|denies|nil|nahi|nahin|ledu|ledhu|kaadu|kaadhu)|नहीं|नही|లేదు|లేవు|కాదు)\s*$/i;
+  const NEG_A = /^\s*[,.]?\s*(?:(?:tablets?|goli(?:s)?|matra|मात्रा|गोली|गोलियां|గోలీలు|మాత్రలు)\s+)?(?:లేదు|లేవు|లేకుండా|కాదు|नहीं|नही|nahi|nahin|ledu|ledhu|kaadu|kaadhu|no|not)(?:\s+(?:leta|leti|le|raha|rahi|taking|తీసుకోవడం|తీసుకోవడం లేదు))?/i;
   const num = s => (/^\d+$/.test(s) ? +s : NUM[s.toLowerCase()] || null);
 
   function clean(t) {
@@ -36,9 +37,9 @@
 
   function getName(t) {
     const cap = n => n.replace(/\b[a-z]/g, c => c.toUpperCase());
-    const stop = /^(?:ఏంటి|ఏంటమ్మా|ఏంటండి|ఏమిటి|ఏమిటమ్మా|ఓకే|సరే|అవును|మీరు|మీకు|మీ|మరి|అండి|అమ్మా|ok|okay|what|is|your|the|my|name|sir|madam|please|to|change|correct|hai|hain|mera|meri|naa|peru|undi|age|aged|weight|bp|ఏజ్|వెయిట్|क्या|है|आपका|हाँ|ठीक|नाम|बताइए|పేరు)$/i;
-    let m = t.match(/(?:name is|name|patient|peru|naam|పేరు|नाम)\s+(.{0,60})/i);
-    if (m) { const out = []; for (const x of m[1].split(/[\s,.?]+/).filter(Boolean)) { if (stop.test(x) || /\d/.test(x)) { if (out.length) break; continue; } out.push(x); if (out.length === 2) break; } if (out.length) return cap(out.join(' ')); }
+    const stop = /^(?:ఏంటి|ఏంటమ్మా|ఏంటండి|ఏమిటి|ఏమిటమ్మా|ఓకే|సరే|అవును|మీరు|మీకు|మీ|మరి|అండి|అమ్మా|ok|okay|what|is|your|the|my|name|sir|madam|please|to|change|correct|hai|hain|mera|meri|naa|peru|undi|age|aged|weight|wt|bp|blood|pressure|ఏజ్|వయసు|వయస్సు|వెయిట్|బరువు|బీపీ|బిపి|వీటి|क्या|है|आपका|हाँ|ठीक|नाम|बताइए|उम्र|आयु|वजन|वेट|बीपी|ब्लड|प्रेशर|पేరు)$/i;
+    let m = t.match(/(?:name\s+is|name|patient|peru|naam|పేరు|नाम)(?:\s*[:,;-]\s*|\s+)(.{1,60})/i);
+    if (m) { const out = []; for (const x of m[1].split(/[\s,;:.?]+/).filter(Boolean)) { if (stop.test(x) || /^(?:నాకు|నేను|మా|ఆమెకు|ఆయనకు)$/i.test(x) || /\d/.test(x)) { if (out.length) break; continue; } out.push(x); if (out.length === 2) break; } if (out.length) return cap(out.join(' ')); }
     const L = '[\\p{L}\\p{M}]+';
     m = t.match(new RegExp(`^(${L}(?:\\s${L}){0,2})\\s*[,.]`, 'u')) || t.match(new RegExp(`^(${L})\\s+(?=\\d|is\\b|aged|pregnan|baby|child|infant|son\\b|daughter)`, 'iu'));
     if (!m) return null;
@@ -54,10 +55,10 @@
     r.category = PREG.test(t) ? 'pregnancy' : CHILD.test(t) ? 'child' : 'other';
     let m = t.match(/(?:age|aged|एज|umar|umr|vayasu|ఏజ్|వయసు|వయస్సు|उम्र|आयु)\D{0,3}(\d{1,2})|(\d{1,2})\s*(?:years?|इयर्स|इयर|yrs?|saal|ఇయర్స్|ఇయర్|సంవత్సరాల|ఏళ్ల|ఏళ్ళ|साल|वर्ष)/i);
     if (m) r.age = +(m[1] || m[2]);
-    const mo = new RegExp(`(\\d{1,2}|${NW})\\s*(?:th |nd |rd |st )?(?:months?|मंथ्स|मंथ|masam|maasam|mahine|mahina|nelalu|మంత్స్|మంత్|నెల|महीने|माह)|(?:month|నెల)\\s*(\\d{1,2})`, 'iu');
+    const mo = new RegExp(`(\\d{1,2}|${NW})\\s*(?:th |nd |rd |st )?(?:months?|मंथ्स|मंथ|masam|maasam|mahine|mahina|nelalu|nelala|nela|నెలలు|నెలల|నెల|మంత్స్|మంత్|महीने|माह)|(?:month|నెల)\\s*(\\d{1,2})`, 'iu');
     m = t.match(mo);
     if (m) { const v = num(m[1] || m[2]); if (r.category === 'pregnancy' && v >= 1 && v <= 10) r.pregnancy_month = v; else if (r.category === 'child' && v) r.age_months = v; }
-    m = t.match(/(\d{2,3})\s*(?:\/|by|over|bye|बाय|బై)\s*(\d{2,3})/i) || t.match(/(?:bp|blood pressure|బీపీ|బిపి|बीपी|ब्लड प्रेशर)\D{0,12}(\d{2,3})\D{1,8}(\d{2,3})/i);
+    m = t.match(/(\d{2,3})\s*(?:\/|by|over|bye|बाय|బై)\s*(\d{2,3})/i) || t.match(/(?:\bb\.?\s*p\.?\b|blood pressure|బి\s*\.?\s*పి|బీపీ|బిపి|बीपी|ब्लड प्रेशर)\D{0,12}(\d{2,3})\D{1,8}(\d{2,3})/i);
     if (m && +m[1] >= 60 && +m[1] <= 260 && +m[2] >= 30 && +m[2] <= 160 && +m[1] > +m[2]) { r.bp_systolic = +m[1]; r.bp_diastolic = +m[2]; }
     m = t.match(/(?:weight|वेट|wt|baruvu|vajan|wajan|వెయిట్|బరువు|वजन)\D{0,6}(\d{2,3}(?:\.\d)?)/i) || t.match(/(\d{1,3}(?:\.\d)?)\s*(?:kgs?|kilos?|కిలో|కేజీ|किलो|केजी)/i);
     if (m && +m[1] >= 1 && +m[1] <= 200) r.weight_kg = +m[1];
@@ -93,11 +94,12 @@
     const L = (lang || 'en').slice(0, 2), idx = L === 'te' ? 2 : L === 'hi' ? 3 : 0;
     const syms = (r.symptoms || []).map(k => { const e = SYM.find(x => x[0] === k); return idx && e ? e[idx] : k; }).join(', ');
     const bp = r.bp_systolic ? { en: `BP ${r.bp_systolic} by ${r.bp_diastolic}. `, te: `బీపీ ${r.bp_systolic} బై ${r.bp_diastolic}. `, hi: `बीपी ${r.bp_systolic} बाय ${r.bp_diastolic}. ` }[L] || '' : '';
+    const weight = r.weight_kg ? { en: `Weight ${r.weight_kg} kilograms. `, te: `బరువు ${r.weight_kg} కిలోలు. `, hi: `वजन ${r.weight_kg} किलो. ` }[L] || '' : '';
     const mon = r.pregnancy_month ? { en: `${r.pregnancy_month} months pregnant. `, te: `${r.pregnancy_month} నెలల గర్భిణి. `, hi: `${r.pregnancy_month} महीने की गर्भवती. ` }[L] || '' : '';
     const T = { en: [`Patient ${r.patient_name || 'unknown'}. `, 'Symptoms: ', 'Refer to the health centre. ', 'Say yes to save, or no to edit.'],
       te: [`రోగి పేరు ${r.patient_name || 'తెలియదు'}. `, 'లక్షణాలు: ', 'ఆరోగ్య కేంద్రానికి రిఫర్ చేయండి. ', 'సేవ్ చేయడానికి అవును, మార్చడానికి కాదు అనండి.'],
       hi: [`मरीज़ का नाम ${r.patient_name || 'अज्ञात'}. `, 'लक्षण: ', 'स्वास्थ्य केंद्र रेफर करें. ', 'सेव के लिए हाँ, बदलने के लिए नहीं कहें.'] }[L] || [];
-    return T[0] + mon + bp + (syms ? T[1] + syms + '. ' : '') + (r.risk_flag === 'refer' ? T[2] : '') + (noTail ? '' : T[3]);
+    return T[0] + mon + weight + bp + (syms ? T[1] + syms + '. ' : '') + (r.risk_flag === 'refer' ? T[2] : '') + (noTail ? '' : T[3]);
   }
 
   const YES = /\b(?:yes|yeah|ok|okay|correct|right|confirm|save)\b|అవును|సరే|సరి|हाँ|हां|सही|ठीक/i, NO = /\b(?:no|wrong|change|edit|not)\b|కాదు|లేదు|వద్దు|नहीं|नही|गलत/i;
