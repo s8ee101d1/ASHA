@@ -92,7 +92,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), p = url.pathname;
-  res.setHeader('Permissions-Policy', 'microphone=(self)'); res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Permissions-Policy', 'microphone=(self), on-device-speech-recognition=(self)'); res.setHeader('X-Content-Type-Options', 'nosniff');
   try {
     if (p.startsWith('/api/')) {
       if (limited(req.socket.remoteAddress)) return send(res, 429, { error: 'Too many requests' });
