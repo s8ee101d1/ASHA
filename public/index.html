@@ -66,8 +66,8 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid 
 
 <main class="v" id="v_record" hidden><div class="bar"><button class="back" data-back type="button" aria-label="Back">←</button>Recording</div>
   <div class="card" style="text-align:center"><div class="orb" aria-hidden="true">🎤</div><h2 id="tm">00:00</h2><p class="msg" id="msg" role="status">Listening to the conversation...</p><p class="msg" id="recordAudioStatus"></p><p class="msg" id="speechError" role="alert"></p></div>
-  <div class="card"><strong>Live transcript</strong><p id="liveTranscript" class="msg" aria-live="polite">Speak to see words here...</p>
-    <button class="r big" id="stop">Done, make record</button></div>
+  <div class="card"><strong>Live transcript</strong><p id="liveTranscript" class="msg" style="white-space:pre-wrap" aria-live="polite">Speak to see words here...</p>
+    <button id="speakNext" type="button" hidden>🎤 Tap to speak next sentence</button><button class="r big" id="stop">Done, make record</button></div>
   <div class="card"><label for="lang2">Language (switch it if words come out wrong)</label><select id="lang2"></select><p class="msg">The full transcript will appear after you tap Done. Audio replay is available on desktop browsers only.</p></div>
 </main>
 
@@ -220,7 +220,7 @@ $('ac_del').onclick = async () => {
 
 // ---- full local audio capture and continuous speech recognition ----
 let mediaStream = null, mediaRecorder = null, audioChunks = [], audioUrl = null, startSerial = 0;
-const mobileDevice = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const isMobile = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 function setAudioStatus(message) { $('audioStatus').textContent = message; $('recordAudioStatus').textContent = message; }
 function clearAudio() {
   if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -270,15 +270,15 @@ function stopAudio() {
     }
   });
 }
-// ---- speech: continuous listening that restarts itself and never duplicates text ----
+// ---- speech: preserve finalized phrases and keep interim text separate ----
 function listen(o) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { o.onError('Voice input needs Chrome or Edge. Type the conversation instead.'); return null; }
-  let done = o.base || '', sessionText = '', sessionResultOffset = 0, resultCount = 0, stopped = false, r, resolveStop, activeLang = o.lang, languageFallbackUsed = false, restartTimer;
-  const show = () => o.onText((done + ' ' + sessionText).trim());
-  const commit = s => { s = s.trim(); if (s && !(s.length > 12 && done.endsWith(s))) done = (done + ' ' + s).trim(); };
+  let done = o.base || '', interimTranscript = '', stopped = false, recognitionActive = false, r, resolveStop, activeLang = o.lang, languageFallbackUsed = false, restartTimer;
+  const show = () => o.onText(done.trim(), interimTranscript.trim());
+  const commit = s => { s = s.trim(); if (s) done = (done + ' ' + s).replace(/\s+/g, ' ').trim(); };
   const go1 = async () => {
-    if (stopped) return;
+    if (stopped || !o.isRecording()) return;
     if (!navigator.onLine && typeof SR.available === 'function') {
       try {
         const status = await SR.available({ langs: [activeLang], quality: 'dictation', processLocally: true });
@@ -296,18 +296,23 @@ function listen(o) {
         return;
       }
     }
-    r = new SR(); r.lang = activeLang; if (!navigator.onLine && 'processLocally' in r) r.processLocally = true; r.continuous = !!o.continuous && !mobileDevice; r.interimResults = true;
-    sessionText = ''; sessionResultOffset = 0; resultCount = 0;
-    r.onresult = e => {
-      const parts = [];
-      for (let i = sessionResultOffset; i < e.results.length; i++) {
+    r = new SR(); r.lang = activeLang; if (!navigator.onLine && 'processLocally' in r) r.processLocally = true; r.continuous = !!o.continuous && !isMobile; r.interimResults = true;
+    const currentRecognition = r, committedResults = new Set(), sessionStartedAt = Date.now();
+    let latestResults = null;
+    let sessionFailed = false;
+    const updateResults = e => {
+      const interim = [];
+      for (let i = 0; i < e.results.length; i++) {
         const result = e.results[i], text = result[0].transcript.trim();
-        if (text) parts.push(text);
+        if (!text) continue;
+        if (result.isFinal) {
+          if (!committedResults.has(i)) { commit(text); committedResults.add(i); }
+        } else interim.push(text);
       }
-      resultCount = e.results.length;
-      sessionText = parts.join(' ');
+      interimTranscript = interim.join(' ');
       show();
     };
+    r.onresult = e => { latestResults = e; updateResults(e); };
     r.onerror = e => {
       const message = {
         'not-allowed': 'Microphone access is blocked. Allow microphone access for this site in Chrome settings.',
@@ -319,6 +324,7 @@ function listen(o) {
         aborted: 'Speech recognition was interrupted.'
       }[e.error] || 'Speech recognition failed.';
       $('speechError').textContent = 'SpeechRecognition error: ' + e.error + '. ' + message;
+      if (e.error === 'no-speech' || e.error === 'aborted') sessionFailed = true;
       if (e.error === 'language-not-supported' && !languageFallbackUsed && activeLang !== 'en-IN') {
         languageFallbackUsed = true;
         activeLang = 'en-IN';
@@ -332,20 +338,32 @@ function listen(o) {
       }
     };
     r.onend = () => {
-      commit(sessionText); sessionText = ''; show();
+      if (r !== currentRecognition) return;
+      recognitionActive = false;
+      if (latestResults) updateResults(latestResults);
+      interimTranscript = '';
+      show();
       const doneStop = resolveStop; resolveStop = null; if (doneStop) doneStop();
-      if (!stopped && o.continuous) restartTimer = setTimeout(go1, mobileDevice ? 350 : 250); else o.onDone();
+      if (!stopped && isMobile && o.isRecording()) o.onPause();
+      else if (!stopped && o.continuous && o.isRecording() && !sessionFailed && Date.now() - sessionStartedAt >= 800 && !restartTimer) {
+        restartTimer = setTimeout(() => { restartTimer = null; go1(); }, 400);
+      } else if (!stopped && o.isRecording()) o.onPause();
+      else o.onDone();
     };
-    try { r.start(); } catch (e) { stopped = true; $('speechError').textContent = 'SpeechRecognition start error: ' + e.message; o.onError('Speech recognition could not start: ' + e.message); o.onDone(); }
+    try { r.start(); recognitionActive = true; } catch (e) { recognitionActive = false; stopped = true; $('speechError').textContent = 'SpeechRecognition start error: ' + e.message; o.onError('Speech recognition could not start: ' + e.message); o.onDone(); }
   };
-  go1(); const stop = () => {
+  const stop = () => {
     stopped = true;
     clearTimeout(restartTimer);
     return new Promise(resolve => {
+      if (!recognitionActive) return resolve();
       resolveStop = resolve;
       try { r.stop(); } catch { resolveStop = null; resolve(); }
     });
-  }; stop.set = t => { done = t; sessionText = ''; sessionResultOffset = resultCount; }; return stop;
+  };
+  stop.resume = () => { if (!stopped && !recognitionActive && !restartTimer && o.isRecording()) go1(); };
+  stop.set = t => { done = t; interimTranscript = ''; show(); };
+  go1(); return stop;
 }
 const hasVoice = l => 'speechSynthesis' in window && speechSynthesis.getVoices().some(v => v.lang.toLowerCase().startsWith(l.slice(0, 2)));
 function say1(text, lang) { return new Promise(res => { if (!('speechSynthesis' in window)) return res(); const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.onend = u.onerror = () => res(); speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(res, 20000); }); }
@@ -354,14 +372,32 @@ async function tell(o) { const lang = voiceLang(), ok = hasVoice(lang), t = ok ?
 // ---- recording: capture audio and transcript until the worker taps Done ----
 async function startRec() {
   mode = 'rec'; const serial = ++startSerial;
-  if (mobileDevice) setAudioStatus('Phone mode: Chrome uses the microphone for speech recognition. Audio replay is disabled to avoid microphone conflicts.');
+  if (isMobile) setAudioStatus('Phone mode: speak one sentence at a time; tap the microphone button to continue. Audio replay is disabled to avoid microphone conflicts.');
   else if (!mediaRecorder) await startAudio();
   if (mode !== 'rec' || serial !== startSerial) return;
   sys('Recording the complete conversation...');
   $('speechError').textContent = '';
   $('liveTranscript').textContent = 'Speak to see words here...';
-  rec = listen({ lang: rl(), continuous: true, base: $('tx').value, onText: t => { $('tx').value = t; $('liveTranscript').textContent = t || 'Speak to see words here...'; }, onError: m => sys(m), onDone: () => {} });
+  $('speakNext').hidden = true;
+  rec = listen({
+    lang: rl(), continuous: true, base: $('tx').value,
+    isRecording: () => mode === 'rec',
+    onText: (finalText, interimText) => {
+      $('tx').value = finalText;
+      $('liveTranscript').textContent = [finalText && 'Transcript: ' + finalText, interimText && 'Hearing: ' + interimText].filter(Boolean).join('\n') || 'Speak to see words here...';
+    },
+    onError: m => sys(m),
+    onPause: () => { $('speakNext').hidden = false; sys(isMobile ? 'Sentence captured. Tap to speak the next sentence.' : 'Recognition paused. Tap to resume listening.'); },
+    onDone: () => {}
+  });
 }
+$('speakNext').onclick = () => {
+  if (mode !== 'rec' || !rec?.resume) return;
+  $('speakNext').hidden = true;
+  $('speechError').textContent = '';
+  sys('Listening for your next sentence...');
+  rec.resume();
+};
 function haltRec() { if (rec) { const s = rec; rec = null; return s(); } return Promise.resolve(); }
 $('start').onclick = () => {
   run++; clearAudio(); $('reviewTranscript').hidden = true; $('lang2').value = $('lang').value; $('tx').value = ''; setAudioStatus(''); editing = false; cur = null; go('record'); t0 = Date.now(); startRec();

@@ -19,7 +19,7 @@
     ['breathing difficulty', /breath(?:ing)?|బ్రీతింగ్|ब्रीदिंग|oopiri|saans|ఊపిరి|सांस|साँस/i, 'ఊపిరి ఆడకపోవడం', 'सांस की तकलीफ', true],
     ['convulsions', /convuls(?:ion|ions)?|murcha|daura|seizure|\bfits\b|మూర్ఛ|दौरे|दौरा/i, 'మూర్ఛ', 'दौरे', true],
   ];
-  const MOVE = /(?:no|less|reduced|not)\b.{0,15}\bmov|not moving|not kicking|baby movement (?:less|kam)|kadalika (?:ledu|ledhu|taggindi)|pillala kadalika (?:ledu|ledhu)|hal ?chal (?:nahi|nahin|kam)|కదలిక (?:లేదు|తగ్గ)|हलचल (?:नहीं|कम)/i;
+  const MOVE = /(?:no|less|reduced|not)\b.{0,15}\bmov|not moving|not kicking|baby movement (?:less|kam|taggindi|taggayi|takkuva)|(?:baby )?kadalika (?:ledu|ledhu|taggindi|taggayi|takkuva)|pillala kadalika (?:ledu|ledhu|taggindi|taggayi|takkuva)|hal ?chal (?:nahi|nahin|kam)|(?:బేబీ |పిల్లల )?కదలిక(?:లు)? (?:లేదు|తగ్గ(?:ింది|ాయి)?|తక్కువ)|हलचल (?:नहीं|कम)/i;
   const MEDS = [['iron tablets', /iron|ayran|aayran|\bifa\b|ఐరన్|आयरन/i], ['calcium', /calcium|calsium|kaalshiyam|కాల్షియం|క్యాల్షియం|कैल्शियम/i], ['TT injection', /\btt\b|tetanus|టీటీ|टीटी/i],
     ['ORS', /\bors\b|ఓఆర్ఎస్|ओआरएस/i], ['paracetamol', /paracetamol|పారాసెటమాల్|पैरासिटामोल/i], ['folic acid', /folic|ఫోలిక్|फोलिक/i]];
   const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, okati: 1, rendu: 2, moodu: 3, naalugu: 4, aidu: 5, aaru: 6, edu: 7, enimidi: 8, tommidi: 9, padi: 10, ఒకటి: 1, రెండు: 2, మూడు: 3, నాలుగు: 4, ఐదు: 5, ఆరు: 6, ఏడు: 7, ఎనిమిది: 8, తొమ్మిది: 9, పది: 10, वన్: 1, सेवन: 7, फोर: 4, फाइव: 5, सिक्स: 6, एट: 8, नाइन: 9, टेन: 10, वन: 1, टू: 2, थ्री: 3, టూ: 2, త్రీ: 3, ఫోర్: 4, ఫైవ్: 5, సిక్స్: 6, సెవెన్: 7, ఎయిట్: 8, నైన్: 9, టెన్: 10,

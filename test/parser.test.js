@@ -68,6 +68,14 @@ test('does not flag denied bleeding, but flags reduced movement in Tenglish', ()
   assert.equal(movement.risk_flag, 'refer');
 });
 
+test('flags reduced baby movement in common Telugu and Roman Telugu wording', () => {
+  for (const transcript of ['Baby movement taggindi.', 'కదలికలు తక్కువగా ఉన్నాయి.']) {
+    const record = P.extract(transcript, 'te-IN');
+    assert.ok(record.symptoms.includes('reduced baby movement'), transcript);
+    assert.equal(record.risk_flag, 'refer', transcript);
+  }
+});
+
 test('extracts pregnancy month from Telugu answer to "enni nelala garbhavati"', () => {
   const record = P.extract('ఎన్ని నెలల గర్భవతి? ఆరు నెలల గర్భిణి. BP 140 by 90.', 'te-IN');
   assert.equal(record.category, 'pregnancy');
